@@ -6,11 +6,11 @@ When working in a fast pace environments such as clubs and open format gigs, DJs
 
 During a DJ set, DJs using modern laptop-based DJ software have access to thousands of songs at their fingertips. This is both a blessing and a curse. The former being that you can easily get overwhelmed and sometimes forget the same of a song when searching. The code tagging system helps when searching by entering short keywords in the search bar to create custom on the fly "crates".
 
-For example, entering (CE) (PE) 1999 in the search would narrow my track collection to tracks i pre tagged in preparation for Club Essentials, Pop from the year 1999.
+For example, entering `(CE) (PE) 1999` in the search would narrow my track collection to tracks i pre tagged in preparation for Club Essentials, Pop from the year 1999.
 
 This tag system would make it so that in these high stress environments, I just need to type these codes and create quick custom "crates" or "playlists" by stringing my codes in the search bar.
 
-My DJ friends also adopted the coding system so that we could DJ off of each other's laptops without having to fully know their library.
+My DJ friends also adopted the coding system so that we could DJ off of each other's laptops without having to fully know their DJ library.
 
 
 ###  Current Tags in system
