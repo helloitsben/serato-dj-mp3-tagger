@@ -7,24 +7,35 @@ on:
 permissions:
   contents: write
 
+env:
+  ADDON_DIR: helloItsBenSdjTagger
+  MMIP_NAME: helloitsbenSdjTagger.mmip
+
 jobs:
   build-mmip:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out default branch
+      - name: Check out master branch
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify addon files and tag format
+      - name: Verify addon directory and files
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          if [ ! -d "$ADDON_DIR" ]; then
+            echo "Directory '$ADDON_DIR' not found at repository root."
+            ls -la
+            exit 1
+          fi
+
           for file in actions_add.js icon.svg info.json; do
-            if [ ! -f "helloitsBenSdjTagger/$file" ]; then
-              echo "Missing required file: helloitsBenSdjTagger/$file"
+            if [ ! -f "$ADDON_DIR/$file" ]; then
+              echo "Missing required file: $ADDON_DIR/$file"
+              ls -la "$ADDON_DIR"
               exit 1
             fi
           done
@@ -34,19 +45,18 @@ jobs:
             exit 1
           fi
 
-      - name: Update info.json version and push to default branch
+      - name: Update info.json version and push to master
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           NEW_VERSION="${RELEASE_TAG#v}"
-          jq --arg ver "$NEW_VERSION" '.version = $ver' helloitsBenSdjTagger/info.json > helloitsBenSdjTagger/info.json.tmp
-          mv helloitsBenSdjTagger/info.json.tmp helloitsBenSdjTagger/info.json
-          echo "Set info.json version to $NEW_VERSION"
+          jq --arg ver "$NEW_VERSION" '.version = $ver' "$ADDON_DIR/info.json" > "$ADDON_DIR/info.json.tmp"
+          mv "$ADDON_DIR/info.json.tmp" "$ADDON_DIR/info.json"
 
-          git add helloitsBenSdjTagger/info.json
+          git add "$ADDON_DIR/info.json"
           if git diff --staged --quiet; then
-            echo "No version change in info.json; skipping commit."
+            echo "No version change in $ADDON_DIR/info.json; skipping commit."
             exit 0
           fi
 
@@ -56,12 +66,14 @@ jobs:
           git pull --rebase --autostash origin "$DEFAULT_BRANCH"
           git push origin "$DEFAULT_BRANCH"
 
-      - name: Package into helloitsbenSdjTagger.mmip
+      - name: Package helloItsBenSdjTagger into MMIP
         run: |
-          cd helloitsBenSdjTagger
-          zip -r ../helloitsbenSdjTagger.mmip . -x "*.DS_Store"
+          (
+            cd "$ADDON_DIR"
+            zip -r "$GITHUB_WORKSPACE/$MMIP_NAME" . -x "*.DS_Store"
+          )
 
       - name: Upload MMIP asset to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: helloitsbenSdjTagger.mmip
+          files: ${{ env.MMIP_NAME }}
