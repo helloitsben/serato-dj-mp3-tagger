@@ -1,6 +1,8 @@
 # Serato DJ MP3 Tagger for Media Monkey
 Collection of scripts to extend the Media Monkey system to simplify adding key words in mp3 tags for use in Serato DJ and equivalent DJ software that utilizes mp3 tags.
 
+[![Package MediaMonkey 5 Addon](https://github.com/helloitsben/serato-dj-mp3-tagger/actions/workflows/release-mmip.yml/badge.svg)](https://github.com/helloitsben/serato-dj-mp3-tagger/actions/workflows/release-mmip.yml)
+
 ## How to use
 When working in a fast pace environments such as clubs and open format gigs, DJs often have to switch moods and genres on the fly in order to keep the energy consistent in the room. This often makes for stressful situations when trying to find songs to match the environment. In my years of DJing, the thing that makes a club gig great is preparation, knowing your library and being as fast and as efficient as possible when searching will greatly contibute to a great gig.
 
