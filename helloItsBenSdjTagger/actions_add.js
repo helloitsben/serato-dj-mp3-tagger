@@ -1,297 +1,144 @@
-/****************************************** 
-* Add Serato DJ Tags for Ben's Library  
-* V 2.0.1
+'use strict';
+
+/******************************************
+- Add Serato DJ Tags for Ben's Library
+v V3.0.0
 *******************************************
-*
-*
-* Current tags in coding system:
-* HHE - Hip Hop
-* JHH - Jazzy Hip Hop
-* UHH - Indie/ Underground Hip Hop
-* RE  - Rock
-* PE  - Pop
-* RGE - Reggae
-* CE  - Hot garbage/ club stuff
-* OSE - Old School
-* YA  - Bay Area Slaps
-* KPE - KPOP
-* DE  - Dance
-* ND  - Nu-Disco
-* LE  - Latin Essentials
-* DH  - Dance Hall
-* DE  - Dance
-* AB  - Afro Beats
-* OSE - Old School
-*
+- HHE - Hip Hop
+- JHH - Jazzy Hip Hop
+- UHH - Indie/ Underground Hip Hop
+- RE  - Rock
+- PE  - Pop
+- RGE - Reggae
+- CE  - Hot garbage/ club stuff
+- OSE - Old School
+- YA  - Bay Area Slaps
+- KPE - KPOP
+- DE  - Dance
+- ND  - Nu-Disco
+- LE  - Latin Essentials
+- DH  - Dance Hall
+- AB  - Afro Beats
+- WC  - Westcoast classics
+- EC  - Eastcoast classics
+- 80s - 80s classics
+- 90s - 90s classics
+- 00s - 2000s classics
+- 10s - 2010s classics
+- NJ - New Jack Swing
 ******************************************/
 
-let addTag = async function (tagToAppend) {
-        let list = await uitools.getSelectedTracklist().whenLoaded();
+const defaultTags = [
+    '(80s)',
+    '(90s)',
+    '(00s)',
+    '(10s)',
+    '(HHE)',
+    '(JHH)', 
+    '(UHH)', 
+    '(RE)', 
+    '(PE)',
+    '(RGE)', 
+    '(CE)', 
+    '(OSE)',
+    '(YA) (YAY AREA) (BAY AREA) (SLAPS)',
+    '(KPE) (KPOP)',
+    '(DE)',
+    '(ND) (NuDisco)',
+    '(LE) (Latin)',
+    '(DH) (DanceHall)',
+    '(Ab) (AfroBeats)',
+    '(WC)',
+    '(EC)',
+    '(NJ) (New Jack) (New Jack Swing)'    
+];
 
-        if (list.count === 0) {
-            // if empty, kick out
-            return;
-        }
+const escapeRegExp = function (text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
 
-        list.forEach(function (selectedSong) {
+const hasTagAlready = function (commentText, tagToAppend) {
+    const escaped = escapeRegExp(tagToAppend.trim());
+    const pattern = new RegExp(`(?:^|[^a-zA-Z0-9])${escaped}(?:$|[^a-zA-Z0-9])`, 'i');
+    return pattern.test(commentText);
+};
+
+const addTag = async function (tagToAppend) {
+    const list = await uitools.getSelectedTracklist().whenLoaded();
+
+    if (!list || list.count === 0) {
+        return;
+    }
+
+    const updates = [];
+
+    list.forEach(function (selectedSong) {
+        const updatePromise = (async function () {
             selectedSong.beginUpdate();
+            try {
+                const currentComment = await selectedSong.getCommentAsync();
+                const safeComment = currentComment || '';
 
-            selectedSong.getCommentAsync().then(
-                function (value) {
-                if (!value.toUpperCase().includes(tagToAppend)) {
-                    let comments = value
-                        comments += ' ';
-                    comments += tagToAppend;
-                    selectedSong.setCommentAsync(comments.trim());
+                if (!hasTagAlready(safeComment, tagToAppend)) {
+                    const updatedComment = `${safeComment} ${tagToAppend}`.trim();
+                    await selectedSong.setCommentAsync(updatedComment);
                 }
-            },
-                function (error) {
-                //kick out
-                return;
-            });
+            } catch (error) {
+                // Skip tracks that fail to read/write comments
+            } finally {
+                selectedSong.endUpdate();
+            }
+        })();
 
-            selectedSong.endUpdate();
-        });
+        updates.push(updatePromise);
+    });
 
-        list.commitAsync();
-}
-
-// start defining the menu options
-actions.addTagHhe = {
-    title: _('Add HHE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(HHE)');}
+    await Promise.all(updates);
+    await list.commitAsync();
 };
 
-actions.addTagJhh = {
-    title: _('Add JHH'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(JHH)');}
+const toActionKey = function (tag) {
+    const cleanName = tag.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+    return `addTag_${cleanName}`;
 };
 
-actions.addTagUhh = {
-    title: _('Add UHH'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(UHH)');}
+const toMenuLabel = function (tag) {
+    const firstToken = tag.trim().split(/\s+/)[0];
+    const code = firstToken.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    return `Add ${code}`;
 };
 
+const seratoSubmenu = defaultTags.map(function (tag, index) {
+    const actionKey = toActionKey(tag);
 
-actions.addTagRe = {
-    title: _('Add RE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(RE)');}
-};
+    actions[actionKey] = {
+        title: _(toMenuLabel(tag)),
+        hotkeyAble: true,
+        disabled: uitools.notMediaListSelected,
+        visible: window.uitools.getCanEdit,
+        execute: async function () {
+            await addTag(tag);
+        }
+    };
 
-actions.addTagPe = {
-    title: _('Add PE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(PE)');}
-};
+    return {
+        action: actions[actionKey],
+        order: index + 1,
+        grouporder: 10
+    };
+});
 
-actions.addTagRge = {
-    title: _('Add RGE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(RGE)');}
-};
-
-actions.addTagCe = {
-    title: _('Add CE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(CE)');}
-};
-
-actions.addTagOSE = {
-    title: _('Add OSE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function(){addTag('(OSE)');}
-};
-
-actions.addTagYa = {
-    title: _('Add YA'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(YAY AREA) (BAY AREA) SLAPS');}
-};
-
-actions.addTagKpe = {
-    title: _('Add KPE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(KPE) (KPOP)');}
-};
-
-actions.addTagDE = {
-    title: _('Add DE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(DE)');}
-};
-
-actions.addTagND = {
-    title: _('Add ND'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(ND) (NuDisco)');}
-};
-
-actions.addTagLE = {
-    title: _('Add LE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(LE) (Latin)');}
-};
-
-actions.addTagDH = {
-    title: _('Add DH'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(DH) (DanceHall)');}
-};
-
-actions.addTagAB = {
-    title: _('Add AB'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(Ab) (AfroBeats)');}
-};
-
-actions.addTagDE = {
-    title: _('Add DE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(DE)');}
-};
-
-actions.addTagOSE = {
-    title: _('Add OSE'),
-    hotkeyAble: true,
-    disabled: uitools.notMediaListSelected,
-    visible: window.uitools.getCanEdit,
-    execute: async function () {addTag('(OSE)');}
-};
-
-// define serato menu item:
-let serato = {
+const serato = {
     action: {
-		title:_('Serato'),
-		disabled: uitools.notMediaListSelected,
-		visible: true,
-		submenu: [
-		{
-			action: actions.addTagHhe,
-			order: 1,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagJhh,
-			order: 2,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagUhh,
-			order: 3,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagRe,
-			order: 4,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagPe,
-			order: 5,
-			grouporder: 10
-		}, {
-			action: actions.addTagRge,
-			order: 6,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagCe,
-			order: 7,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagOSE,
-			order: 8,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagYa,
-			order: 9,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagKpe,
-			order: 10,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagDE,
-			order: 11,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagND,
-			order: 12,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagLE,
-			order: 13,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagDH,
-			order: 14,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagAB,
-			order: 15,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagDE,
-			order: 16,
-			grouporder: 10
-		}, 
-		{
-			action: actions.addTagOSE,
-			order: 17,
-			grouporder: 10
-		}]
-	}
+        title: _('Serato'),
+        disabled: uitools.notMediaListSelected,
+        visible: true,
+        submenu: seratoSubmenu
+    }
 };
 
-// add to the media monkey selected track sub menu
 window._menuItems.editTags.action.submenu.push({
-	action: serato.action,
+    action: serato.action,
     order: 1,
     grouporder: 10
 });
-
