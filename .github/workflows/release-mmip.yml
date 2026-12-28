@@ -1,0 +1,67 @@
+name: Package MediaMonkey 5 Addon
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-mmip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify addon files and tag format
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          for file in actions_add.js icon.svg info.json; do
+            if [ ! -f "helloitsBenSdjTagger/$file" ]; then
+              echo "Missing required file: helloitsBenSdjTagger/$file"
+              exit 1
+            fi
+          done
+
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tag '$RELEASE_TAG' does not match the expected vx.x.x format."
+            exit 1
+          fi
+
+      - name: Update info.json version and push to default branch
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          NEW_VERSION="${RELEASE_TAG#v}"
+          jq --arg ver "$NEW_VERSION" '.version = $ver' helloitsBenSdjTagger/info.json > helloitsBenSdjTagger/info.json.tmp
+          mv helloitsBenSdjTagger/info.json.tmp helloitsBenSdjTagger/info.json
+          echo "Set info.json version to $NEW_VERSION"
+
+          git add helloitsBenSdjTagger/info.json
+          if git diff --staged --quiet; then
+            echo "No version change in info.json; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(release): bump addon version to ${NEW_VERSION} [skip ci]"
+          git pull --rebase --autostash origin "$DEFAULT_BRANCH"
+          git push origin "$DEFAULT_BRANCH"
+
+      - name: Package into helloitsbenSdjTagger.mmip
+        run: |
+          cd helloitsBenSdjTagger
+          zip -r ../helloitsbenSdjTagger.mmip . -x "*.DS_Store"
+
+      - name: Upload MMIP asset to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: helloitsbenSdjTagger.mmip
