@@ -6,7 +6,7 @@ Collection of scripts to extend the Media Monkey system to simplify adding key w
 ## How to use
 When working in a fast pace environments such as clubs and open format gigs, DJs often have to switch moods and genres on the fly in order to keep the energy consistent in the room. This often makes for stressful situations when trying to find songs to match the environment. In my years of DJing, the thing that makes a club gig great is preparation, knowing your library and being as fast and as efficient as possible when searching will greatly contibute to a great gig.
 
-During a DJ set, DJs using modern laptop-based DJ software have access to thousands of songs at their fingertips. This is both a blessing and a curse. The former being that you can easily get overwhelmed and sometimes forget the same of a song when searching. The code tagging system helps when searching by entering short keywords in the search bar to create custom on the fly "crates".
+During a DJ set, DJs using modern laptop-based DJ software have access to thousands of songs at their fingertips. This is both a blessing and a curse. The former being that you can easily get overwhelmed and sometimes forget the name of a song when searching. The code tagging system helps when searching by entering short keywords in the search bar to create custom on the fly "crates".
 
 For example, entering `(CE) (PE) 1999` in the search would narrow my track collection to tracks i pre tagged in preparation for Club Essentials, Pop from the year 1999.
 
